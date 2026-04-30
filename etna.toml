@@ -178,3 +178,41 @@ witnesses = [
   { test_fn = "witness_datetime_long_second_fraction_case_ten_digits" },
   { test_fn = "witness_datetime_long_second_fraction_case_twenty_digits" },
 ]
+
+# ----------------------------------------------------------------------------
+# Dropped candidates — reviewed during discover but not turned into variants.
+# Reasons are terminal (the bug surface is no longer reachable, or the bug is
+# observable only in debug-mode panics that cargo-test in release would not
+# detect).
+# ----------------------------------------------------------------------------
+
+[[dropped]]
+commit = "6481c61f"
+subject = "fix(prost-types): Fix date-time parsing (#1096)"
+reason = "Fix is a defensive `s.len() < 2` check that converts a debug-mode panic into a `None`. In release mode the buggy `s.split_at(2)` still panics, so the only observable behavioral difference is panic vs. parse-failure — caught by `catch_unwind` in the runner but already covered indirectly by the timestamp parsing properties on this workload."
+
+[[dropped]]
+commit = "6c2c75a0"
+subject = "Permit overflow with wrapping. (#686)"
+reason = "Fix replaces `(-x) as u64` with `checked_neg().ok_or(...)`. In debug mode, the buggy version panics on `i64::MIN`; in release mode it wraps to `i64::MIN as u64 = 2^63`, which `UNIX_EPOCH.checked_sub(huge_duration)` rejects with `None`, yielding the same `Err(OutOfSystemRange)` as the fix. Indistinguishable in release builds — the workload runs `cargo run --release`."
+
+[[dropped]]
+commit = "e5cc9511"
+subject = "fix(prost-types): Converting DateTime to Timestamp is fallible (#1095)"
+reason = "Fix replaces an internal `From<DateTime> for Timestamp` (panicking on invalid input) with `TryFrom`. All public callers already gate on `is_valid()`, so the panicking path is unreachable from any public API in either base or buggy state — no observable invariant change without going through internal helpers."
+
+[[dropped]]
+commit = "5a25f274"
+subject = "Fix UTF-8 unsoundness in string::merge (#194)"
+reason = "Surface removed: the `unsafe { value.as_mut_vec() ... }` pattern this commit fixed has since been replaced multiple times by `string::merge`'s current implementation; the buggy pre-fix code does not apply against the modern tree without rewriting the surrounding API."
+
+[[dropped]]
+commit = "4ad5e345"
+subject = "fix Timestamp <-> SystemTime conversions (#297)"
+reason = "Surface removed: the conversion impls touched by this commit (`From<Timestamp> for SystemTime`, the `time::Duration` error type) were rewritten in #439 (`59f2a731`) and again in subsequent fixes; the diff against modern HEAD does not apply."
+
+[[dropped]]
+commit = "59f2a731"
+subject = "Fix #438: Check for overflow in Duration and Timestamp processing (#439)"
+reason = "Fix superseded: subsequent rewrites of `Duration::normalize` and `Timestamp::normalize` (e.g. saturating-overflow handling, `try_from(SystemTime)`) reshape the surface enough that the original buggy hunks no longer apply. The behavioral invariant — `normalize` does not overflow on `i64::{MIN,MAX}` seconds — is implicitly tested by the `negative_nanos_duration` and `format_negative_fractional_duration` properties, which cover the post-normalize Duration shape."
+
