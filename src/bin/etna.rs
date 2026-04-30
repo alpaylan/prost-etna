@@ -15,8 +15,8 @@ use hegel::{generators as hgen, Hegel, Settings as HegelSettings};
 use proptest::prelude::*;
 use proptest::test_runner::{Config as ProptestConfig, TestCaseError, TestRunner};
 use prost_etna_glue::{
-    property_format_negative_fractional_duration, property_negative_nanos_duration,
-    property_varint_overflow_detected, PropertyResult,
+    property_datetime_plus_in_two_digit, property_format_negative_fractional_duration,
+    property_negative_nanos_duration, property_varint_overflow_detected, PropertyResult,
 };
 use quickcheck::{QuickCheck, ResultStatus, TestResult};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -51,6 +51,7 @@ const ALL_PROPERTIES: &[&str] = &[
     "NegativeNanosDuration",
     "FormatNegativeFractionalDuration",
     "VarintOverflowDetected",
+    "DatetimePlusInTwoDigit",
 ];
 
 fn run_all<F: FnMut(&str) -> Outcome>(mut f: F) -> Outcome {
@@ -79,6 +80,7 @@ fn run_etna_property(property: &str) -> Outcome {
             to_err(property_format_negative_fractional_duration((0, -123_000_000)))
         }
         "VarintOverflowDetected" => to_err(property_varint_overflow_detected(0x02)),
+        "DatetimePlusInTwoDigit" => to_err(property_datetime_plus_in_two_digit(b'1')),
         _ => {
             return (
                 Err(format!("Unknown property for etna: {property}")),
@@ -117,6 +119,11 @@ fn duration_input_strategy() -> BoxedStrategy<(i8, i32)> {
 fn varint_input_strategy() -> BoxedStrategy<u8> {
     // Generate any byte; the property discards bytes with high bit set.
     any::<u8>().boxed()
+}
+
+fn datetime_digit_strategy() -> BoxedStrategy<u8> {
+    // ASCII digits '0'..='9'; the property discards anything else.
+    (b'0'..=b'9').boxed()
 }
 
 fn run_proptest_property(property: &str) -> Outcome {
@@ -182,6 +189,23 @@ fn run_proptest_property(property: &str) -> Outcome {
                 proptest::test_runner::TestError::Fail(r, _) => r.to_string(),
                 other => other.to_string(),
             }),
+        "DatetimePlusInTwoDigit" => runner
+            .run(&datetime_digit_strategy(), move |args| {
+                c.fetch_add(1, Ordering::Relaxed);
+                let res = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    property_datetime_plus_in_two_digit(args)
+                }));
+                match res {
+                    Ok(PropertyResult::Pass) | Ok(PropertyResult::Discard) => Ok(()),
+                    Ok(PropertyResult::Fail(_)) | Err(_) => {
+                        Err(TestCaseError::fail(format!("({:?})", args as char)))
+                    }
+                }
+            })
+            .map_err(|e| match e {
+                proptest::test_runner::TestError::Fail(r, _) => r.to_string(),
+                other => other.to_string(),
+            }),
         _ => {
             return (
                 Err(format!("Unknown property for proptest: {property}")),
@@ -225,6 +249,15 @@ fn qc_varint_overflow_detected(b: u8) -> TestResult {
     }
 }
 
+fn qc_datetime_plus_in_two_digit(d: u8) -> TestResult {
+    QC_COUNTER.fetch_add(1, Ordering::Relaxed);
+    match property_datetime_plus_in_two_digit(d) {
+        PropertyResult::Pass => TestResult::passed(),
+        PropertyResult::Discard => TestResult::discard(),
+        PropertyResult::Fail(_) => TestResult::failed(),
+    }
+}
+
 fn run_quickcheck_property(property: &str) -> Outcome {
     if property == "All" {
         return run_all(run_quickcheck_property);
@@ -247,6 +280,11 @@ fn run_quickcheck_property(property: &str) -> Outcome {
             .max_tests(20_000)
             .max_time(StdDuration::from_secs(86_400))
             .quicktest(qc_varint_overflow_detected as fn(u8) -> TestResult),
+        "DatetimePlusInTwoDigit" => QuickCheck::new()
+            .tests(200)
+            .max_tests(2_000)
+            .max_time(StdDuration::from_secs(86_400))
+            .quicktest(qc_datetime_plus_in_two_digit as fn(u8) -> TestResult),
         _ => {
             return (
                 Err(format!("Unknown property for quickcheck: {property}")),
@@ -301,6 +339,15 @@ fn cc_varint_overflow_detected(b: u8) -> Option<bool> {
     }
 }
 
+fn cc_datetime_plus_in_two_digit(d: u8) -> Option<bool> {
+    CC_COUNTER.fetch_add(1, Ordering::Relaxed);
+    match property_datetime_plus_in_two_digit(d) {
+        PropertyResult::Pass => Some(true),
+        PropertyResult::Fail(_) => Some(false),
+        PropertyResult::Discard => None,
+    }
+}
+
 fn run_crabcheck_property(property: &str) -> Outcome {
     if property == "All" {
         return run_all(run_crabcheck_property);
@@ -320,6 +367,10 @@ fn run_crabcheck_property(property: &str) -> Outcome {
         "VarintOverflowDetected" => crabcheck_qc::quickcheck_with_config(
             cfg,
             cc_varint_overflow_detected as fn(u8) -> Option<bool>,
+        ),
+        "DatetimePlusInTwoDigit" => crabcheck_qc::quickcheck_with_config(
+            cfg,
+            cc_datetime_plus_in_two_digit as fn(u8) -> Option<bool>,
         ),
         _ => {
             return (
@@ -405,6 +456,22 @@ fn run_hegel_property(property: &str) -> Outcome {
                 let cex = format!("(0x{:02x})", b);
                 let res = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                     property_varint_overflow_detected(b)
+                }));
+                match res {
+                    Ok(PropertyResult::Pass) | Ok(PropertyResult::Discard) => {}
+                    Ok(PropertyResult::Fail(_)) | Err(_) => panic!("{cex}"),
+                }
+            })
+            .settings(settings.clone())
+            .run();
+        }
+        "DatetimePlusInTwoDigit" => {
+            Hegel::new(|tc: hegel::TestCase| {
+                HG_COUNTER.fetch_add(1, Ordering::Relaxed);
+                let d = tc.draw(hgen::integers::<u8>());
+                let cex = format!("({:?})", d as char);
+                let res = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    property_datetime_plus_in_two_digit(d)
                 }));
                 match res {
                     Ok(PropertyResult::Pass) | Ok(PropertyResult::Discard) => {}
@@ -501,7 +568,7 @@ fn main() {
         eprintln!("Usage: {} <tool> <property>", args[0]);
         eprintln!("Tools: etna | proptest | quickcheck | crabcheck | hegel");
         eprintln!(
-            "Properties: NegativeNanosDuration | FormatNegativeFractionalDuration | VarintOverflowDetected | All"
+            "Properties: NegativeNanosDuration | FormatNegativeFractionalDuration | VarintOverflowDetected | DatetimePlusInTwoDigit | All"
         );
         std::process::exit(2);
     }

@@ -42,3 +42,17 @@
 {"ts": "2026-04-30T10:35:33Z", "stage": "validate", "event": "check_passed", "check": "B3. etna binary end-to-end"}
 {"ts": "2026-04-30T10:35:33Z", "stage": "validate", "event": "check_passed", "check": "B4. adapter-body reality check"}
 {"ts": "2026-04-30T10:35:33Z", "stage": "validate", "event": "all_checks_passed"}
+{"ts": "2026-04-30T10:40:12Z", "stage": "atomize", "event": "variant_start", "name": "datetime_plus_in_two_digit_366c6fb_1", "hash": "366c6fb9", "i": 4, "of": 4}
+{"ts": "2026-04-30T10:40:12Z", "stage": "atomize", "event": "variant_detected", "name": "datetime_plus_in_two_digit_366c6fb_1", "i": 4, "of": 4, "injection": "patch"}
+{"ts": "2026-04-30T10:40:12Z", "stage": "atomize", "event": "variant_committed", "name": "datetime_plus_in_two_digit_366c6fb_1", "i": 4, "of": 4, "injection": "patch"}
+{"ts": "2026-04-30T10:40:12Z", "stage": "document", "event": "start"}
+{"ts": "2026-04-30T10:40:12Z", "stage": "document", "event": "bugs_written", "variants": 4}
+{"ts": "2026-04-30T10:40:12Z", "stage": "document", "event": "tasks_written", "tasks": 4}
+{"ts": "2026-04-30T10:40:12Z", "stage": "document", "event": "done"}
+{"ts": "2026-04-30T10:40:12Z", "stage": "validate", "event": "start"}
+{"ts": "2026-04-30T10:40:12Z", "stage": "validate", "event": "check_passed", "check": "A. etna workload check"}
+{"ts": "2026-04-30T10:40:12Z", "stage": "validate", "event": "check_passed", "check": "B1. base builds and tests"}
+{"ts": "2026-04-30T10:40:12Z", "stage": "validate", "event": "check_passed", "check": "B2. per-variant detection"}
+{"ts": "2026-04-30T10:40:12Z", "stage": "validate", "event": "check_passed", "check": "B3. etna binary end-to-end"}
+{"ts": "2026-04-30T10:40:12Z", "stage": "validate", "event": "check_passed", "check": "B4. adapter-body reality check"}
+{"ts": "2026-04-30T10:40:12Z", "stage": "validate", "event": "all_checks_passed"}

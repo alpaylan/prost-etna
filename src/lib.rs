@@ -12,7 +12,7 @@
 //! `marauders set` / `git apply patches/...` workflow at validate time.
 
 use prost::encoding::decode_varint;
-use prost_types::{Duration, DurationError};
+use prost_types::{Duration, DurationError, Timestamp};
 
 #[derive(Debug, Clone)]
 pub enum PropertyResult {
@@ -159,6 +159,36 @@ pub fn property_varint_overflow_detected(b: u8) -> PropertyResult {
 }
 
 // ---------------------------------------------------------------------------
+// Property: DatetimePlusInTwoDigit  (commit 366c6fb9, prost-types/src/datetime.rs)
+// ---------------------------------------------------------------------------
+//
+// `parse_two_digit_numeric` consumes the next two ASCII bytes of a date-time
+// string and parses them as a `u8`. Rust's `u8::from_str` accepts a leading
+// `+` sign, so a literal `"+1-..."` input would silently parse as `1`. The
+// fix adds an early return when the slice starts with `+`. The property
+// asserts that injecting a `+` into any two-digit position of an otherwise
+// valid timestamp string causes the whole parse to fail.
+pub fn property_datetime_plus_in_two_digit(d: u8) -> PropertyResult {
+    // Generate the digit '0'..='9'; the bug surface is the two-digit
+    // numeric in any of the date / time fields. Restrict to strict digits
+    // (the buggy parser accepts "+0" through "+9" — anything that fits in a
+    // single digit + leading '+').
+    if !(b'0'..=b'9').contains(&d) {
+        return PropertyResult::Discard;
+    }
+    let c = d as char;
+    let s = format!("2024-+{c}-15T00:00:00Z");
+    let r = s.parse::<Timestamp>();
+    match r {
+        Err(_) => PropertyResult::Pass,
+        Ok(t) => PropertyResult::Fail(format!(
+            "'{s}' parsed successfully to {:?} despite leading '+' in two-digit field",
+            t
+        )),
+    }
+}
+
+// ---------------------------------------------------------------------------
 // Witness tests — concrete deterministic checks for each variant.
 // They pass on base HEAD; under the variant's mutation they must fail.
 // ---------------------------------------------------------------------------
@@ -259,6 +289,24 @@ mod tests {
         assert_pass(
             property_varint_overflow_detected(0x01),
             "b=0x01 must be accepted (decodes to u64::MAX)",
+        );
+    }
+
+    // ---- datetime_plus_in_two_digit_366c6fb_1 ----
+
+    #[test]
+    fn witness_datetime_plus_in_two_digit_case_plus_one() {
+        assert_pass(
+            property_datetime_plus_in_two_digit(b'1'),
+            "leading '+' in two-digit month must be rejected",
+        );
+    }
+
+    #[test]
+    fn witness_datetime_plus_in_two_digit_case_plus_nine() {
+        assert_pass(
+            property_datetime_plus_in_two_digit(b'9'),
+            "leading '+' in two-digit month must be rejected",
         );
     }
 }

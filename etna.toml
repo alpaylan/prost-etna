@@ -93,3 +93,31 @@ witnesses = [
   { test_fn = "witness_varint_overflow_detected_case_b_eq_7f" },
   { test_fn = "witness_varint_overflow_detected_case_b_eq_1" },
 ]
+
+[[tasks]]
+mutations = ["datetime_plus_in_two_digit_366c6fb_1"]
+
+[tasks.source]
+repo = "https://github.com/tokio-rs/prost"
+commits = ["366c6fb9f15e152597be8f88c709ae7e964196ec"]
+commit_subjects = ["fix(prost-types): '+' is not a numeric digit (#1104)"]
+prs = [1104]
+summary = "`parse_two_digit_numeric` consumes the next two ASCII bytes and parses them as a `u8`. Rust's `u8::from_str` accepts a leading `+` as a sign character, so the buggy parser interpreted `\"+1\"` as the numeric value `1` and silently accepted timestamp strings like `\"19+1-+2-+3T+4:+5:+6Z\"`. The fix adds an early return when the slice starts with `+`."
+
+[tasks.injection]
+kind = "patch"
+files = ["prost-types/src/datetime.rs"]
+locations = [{ file = "prost-types/src/datetime.rs", line = 333, symbol = "parse_two_digit_numeric" }]
+patch = "patches/datetime_plus_in_two_digit_366c6fb_1.patch"
+
+[tasks.bug]
+short_name = "datetime_plus_in_two_digit"
+invariant = "`parse_two_digit_numeric(s)` (and by extension `Timestamp::from_str`) treats `+` as a non-digit. A timestamp string with `+` in any two-digit position (e.g. `\"2024-+1-15T00:00:00Z\"`) must fail to parse with `TimestampError::ParseFailure`."
+how_triggered = "Removing the `if s.starts_with('+') { return None; }` guard lets `s.split_at(2).0.parse::<u8>()` interpret `+1`, `+2`, …, `+9` as the unsigned values `1..=9`. The buggy code therefore parses month/day/hour/minute/second fields whose first byte is `+` as if the byte were absent, silently accepting malformed timestamps. The property feeds the parser ASCII digits `b'0'..=b'9'` injected after a leading `+` and asserts the result is `Err`."
+
+[[tasks.tasks]]
+property = "DatetimePlusInTwoDigit"
+witnesses = [
+  { test_fn = "witness_datetime_plus_in_two_digit_case_plus_one" },
+  { test_fn = "witness_datetime_plus_in_two_digit_case_plus_nine" },
+]
