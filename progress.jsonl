@@ -56,3 +56,21 @@
 {"ts": "2026-04-30T10:40:12Z", "stage": "validate", "event": "check_passed", "check": "B3. etna binary end-to-end"}
 {"ts": "2026-04-30T10:40:12Z", "stage": "validate", "event": "check_passed", "check": "B4. adapter-body reality check"}
 {"ts": "2026-04-30T10:40:12Z", "stage": "validate", "event": "all_checks_passed"}
+{"ts": "2026-04-30T10:43:57Z", "stage": "atomize", "event": "variant_start", "name": "datetime_negative_zero_offset_7e55cda_1", "hash": "7e55cdaa", "i": 5, "of": 6}
+{"ts": "2026-04-30T10:43:57Z", "stage": "atomize", "event": "variant_detected", "name": "datetime_negative_zero_offset_7e55cda_1", "i": 5, "of": 6, "injection": "patch"}
+{"ts": "2026-04-30T10:43:57Z", "stage": "atomize", "event": "variant_committed", "name": "datetime_negative_zero_offset_7e55cda_1", "i": 5, "of": 6, "injection": "patch"}
+{"ts": "2026-04-30T10:43:57Z", "stage": "atomize", "event": "variant_start", "name": "datetime_long_second_fraction_1076101_1", "hash": "10761018", "i": 6, "of": 6}
+{"ts": "2026-04-30T10:43:57Z", "stage": "atomize", "event": "variant_detected", "name": "datetime_long_second_fraction_1076101_1", "i": 6, "of": 6, "injection": "patch"}
+{"ts": "2026-04-30T10:43:57Z", "stage": "atomize", "event": "variant_committed", "name": "datetime_long_second_fraction_1076101_1", "i": 6, "of": 6, "injection": "patch"}
+{"ts": "2026-04-30T10:43:57Z", "stage": "atomize", "event": "done", "committed": 6, "skipped": 0}
+{"ts": "2026-04-30T10:43:57Z", "stage": "document", "event": "start"}
+{"ts": "2026-04-30T10:43:57Z", "stage": "document", "event": "bugs_written", "variants": 6}
+{"ts": "2026-04-30T10:43:57Z", "stage": "document", "event": "tasks_written", "tasks": 6}
+{"ts": "2026-04-30T10:43:57Z", "stage": "document", "event": "done"}
+{"ts": "2026-04-30T10:43:57Z", "stage": "validate", "event": "start"}
+{"ts": "2026-04-30T10:43:57Z", "stage": "validate", "event": "check_passed", "check": "A. etna workload check"}
+{"ts": "2026-04-30T10:43:57Z", "stage": "validate", "event": "check_passed", "check": "B1. base builds and tests"}
+{"ts": "2026-04-30T10:43:57Z", "stage": "validate", "event": "check_passed", "check": "B2. per-variant detection"}
+{"ts": "2026-04-30T10:43:57Z", "stage": "validate", "event": "check_passed", "check": "B3. etna binary end-to-end"}
+{"ts": "2026-04-30T10:43:57Z", "stage": "validate", "event": "check_passed", "check": "B4. adapter-body reality check"}
+{"ts": "2026-04-30T10:43:57Z", "stage": "validate", "event": "all_checks_passed"}

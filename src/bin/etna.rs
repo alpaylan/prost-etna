@@ -15,6 +15,7 @@ use hegel::{generators as hgen, Hegel, Settings as HegelSettings};
 use proptest::prelude::*;
 use proptest::test_runner::{Config as ProptestConfig, TestCaseError, TestRunner};
 use prost_etna_glue::{
+    property_datetime_long_second_fraction, property_datetime_negative_zero_offset,
     property_datetime_plus_in_two_digit, property_format_negative_fractional_duration,
     property_negative_nanos_duration, property_varint_overflow_detected, PropertyResult,
 };
@@ -52,6 +53,8 @@ const ALL_PROPERTIES: &[&str] = &[
     "FormatNegativeFractionalDuration",
     "VarintOverflowDetected",
     "DatetimePlusInTwoDigit",
+    "DatetimeNegativeZeroOffset",
+    "DatetimeLongSecondFraction",
 ];
 
 fn run_all<F: FnMut(&str) -> Outcome>(mut f: F) -> Outcome {
@@ -81,6 +84,8 @@ fn run_etna_property(property: &str) -> Outcome {
         }
         "VarintOverflowDetected" => to_err(property_varint_overflow_detected(0x02)),
         "DatetimePlusInTwoDigit" => to_err(property_datetime_plus_in_two_digit(b'1')),
+        "DatetimeNegativeZeroOffset" => to_err(property_datetime_negative_zero_offset(0)),
+        "DatetimeLongSecondFraction" => to_err(property_datetime_long_second_fraction(1)),
         _ => {
             return (
                 Err(format!("Unknown property for etna: {property}")),
@@ -206,6 +211,40 @@ fn run_proptest_property(property: &str) -> Outcome {
                 proptest::test_runner::TestError::Fail(r, _) => r.to_string(),
                 other => other.to_string(),
             }),
+        "DatetimeNegativeZeroOffset" => runner
+            .run(&any::<u8>().boxed(), move |args| {
+                c.fetch_add(1, Ordering::Relaxed);
+                let res = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    property_datetime_negative_zero_offset(args)
+                }));
+                match res {
+                    Ok(PropertyResult::Pass) | Ok(PropertyResult::Discard) => Ok(()),
+                    Ok(PropertyResult::Fail(_)) | Err(_) => {
+                        Err(TestCaseError::fail(format!("({})", args)))
+                    }
+                }
+            })
+            .map_err(|e| match e {
+                proptest::test_runner::TestError::Fail(r, _) => r.to_string(),
+                other => other.to_string(),
+            }),
+        "DatetimeLongSecondFraction" => runner
+            .run(&any::<u8>().boxed(), move |args| {
+                c.fetch_add(1, Ordering::Relaxed);
+                let res = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    property_datetime_long_second_fraction(args)
+                }));
+                match res {
+                    Ok(PropertyResult::Pass) | Ok(PropertyResult::Discard) => Ok(()),
+                    Ok(PropertyResult::Fail(_)) | Err(_) => {
+                        Err(TestCaseError::fail(format!("({})", args)))
+                    }
+                }
+            })
+            .map_err(|e| match e {
+                proptest::test_runner::TestError::Fail(r, _) => r.to_string(),
+                other => other.to_string(),
+            }),
         _ => {
             return (
                 Err(format!("Unknown property for proptest: {property}")),
@@ -258,6 +297,24 @@ fn qc_datetime_plus_in_two_digit(d: u8) -> TestResult {
     }
 }
 
+fn qc_datetime_negative_zero_offset(s: u8) -> TestResult {
+    QC_COUNTER.fetch_add(1, Ordering::Relaxed);
+    match property_datetime_negative_zero_offset(s) {
+        PropertyResult::Pass => TestResult::passed(),
+        PropertyResult::Discard => TestResult::discard(),
+        PropertyResult::Fail(_) => TestResult::failed(),
+    }
+}
+
+fn qc_datetime_long_second_fraction(d: u8) -> TestResult {
+    QC_COUNTER.fetch_add(1, Ordering::Relaxed);
+    match property_datetime_long_second_fraction(d) {
+        PropertyResult::Pass => TestResult::passed(),
+        PropertyResult::Discard => TestResult::discard(),
+        PropertyResult::Fail(_) => TestResult::failed(),
+    }
+}
+
 fn run_quickcheck_property(property: &str) -> Outcome {
     if property == "All" {
         return run_all(run_quickcheck_property);
@@ -285,6 +342,16 @@ fn run_quickcheck_property(property: &str) -> Outcome {
             .max_tests(2_000)
             .max_time(StdDuration::from_secs(86_400))
             .quicktest(qc_datetime_plus_in_two_digit as fn(u8) -> TestResult),
+        "DatetimeNegativeZeroOffset" => QuickCheck::new()
+            .tests(200)
+            .max_tests(2_000)
+            .max_time(StdDuration::from_secs(86_400))
+            .quicktest(qc_datetime_negative_zero_offset as fn(u8) -> TestResult),
+        "DatetimeLongSecondFraction" => QuickCheck::new()
+            .tests(200)
+            .max_tests(2_000)
+            .max_time(StdDuration::from_secs(86_400))
+            .quicktest(qc_datetime_long_second_fraction as fn(u8) -> TestResult),
         _ => {
             return (
                 Err(format!("Unknown property for quickcheck: {property}")),
@@ -348,6 +415,24 @@ fn cc_datetime_plus_in_two_digit(d: u8) -> Option<bool> {
     }
 }
 
+fn cc_datetime_negative_zero_offset(s: u8) -> Option<bool> {
+    CC_COUNTER.fetch_add(1, Ordering::Relaxed);
+    match property_datetime_negative_zero_offset(s) {
+        PropertyResult::Pass => Some(true),
+        PropertyResult::Fail(_) => Some(false),
+        PropertyResult::Discard => None,
+    }
+}
+
+fn cc_datetime_long_second_fraction(d: u8) -> Option<bool> {
+    CC_COUNTER.fetch_add(1, Ordering::Relaxed);
+    match property_datetime_long_second_fraction(d) {
+        PropertyResult::Pass => Some(true),
+        PropertyResult::Fail(_) => Some(false),
+        PropertyResult::Discard => None,
+    }
+}
+
 fn run_crabcheck_property(property: &str) -> Outcome {
     if property == "All" {
         return run_all(run_crabcheck_property);
@@ -371,6 +456,14 @@ fn run_crabcheck_property(property: &str) -> Outcome {
         "DatetimePlusInTwoDigit" => crabcheck_qc::quickcheck_with_config(
             cfg,
             cc_datetime_plus_in_two_digit as fn(u8) -> Option<bool>,
+        ),
+        "DatetimeNegativeZeroOffset" => crabcheck_qc::quickcheck_with_config(
+            cfg,
+            cc_datetime_negative_zero_offset as fn(u8) -> Option<bool>,
+        ),
+        "DatetimeLongSecondFraction" => crabcheck_qc::quickcheck_with_config(
+            cfg,
+            cc_datetime_long_second_fraction as fn(u8) -> Option<bool>,
         ),
         _ => {
             return (
@@ -481,6 +574,38 @@ fn run_hegel_property(property: &str) -> Outcome {
             .settings(settings.clone())
             .run();
         }
+        "DatetimeNegativeZeroOffset" => {
+            Hegel::new(|tc: hegel::TestCase| {
+                HG_COUNTER.fetch_add(1, Ordering::Relaxed);
+                let s = tc.draw(hgen::integers::<u8>());
+                let cex = format!("({})", s);
+                let res = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    property_datetime_negative_zero_offset(s)
+                }));
+                match res {
+                    Ok(PropertyResult::Pass) | Ok(PropertyResult::Discard) => {}
+                    Ok(PropertyResult::Fail(_)) | Err(_) => panic!("{cex}"),
+                }
+            })
+            .settings(settings.clone())
+            .run();
+        }
+        "DatetimeLongSecondFraction" => {
+            Hegel::new(|tc: hegel::TestCase| {
+                HG_COUNTER.fetch_add(1, Ordering::Relaxed);
+                let d = tc.draw(hgen::integers::<u8>());
+                let cex = format!("({})", d);
+                let res = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    property_datetime_long_second_fraction(d)
+                }));
+                match res {
+                    Ok(PropertyResult::Pass) | Ok(PropertyResult::Discard) => {}
+                    Ok(PropertyResult::Fail(_)) | Err(_) => panic!("{cex}"),
+                }
+            })
+            .settings(settings.clone())
+            .run();
+        }
         _ => panic!("__unknown_property:{property}"),
     }));
     let elapsed_us = t0.elapsed().as_micros();
@@ -568,7 +693,7 @@ fn main() {
         eprintln!("Usage: {} <tool> <property>", args[0]);
         eprintln!("Tools: etna | proptest | quickcheck | crabcheck | hegel");
         eprintln!(
-            "Properties: NegativeNanosDuration | FormatNegativeFractionalDuration | VarintOverflowDetected | DatetimePlusInTwoDigit | All"
+            "Properties: NegativeNanosDuration | FormatNegativeFractionalDuration | VarintOverflowDetected | DatetimePlusInTwoDigit | DatetimeNegativeZeroOffset | DatetimeLongSecondFraction | All"
         );
         std::process::exit(2);
     }

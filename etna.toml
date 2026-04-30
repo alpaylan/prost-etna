@@ -121,3 +121,60 @@ witnesses = [
   { test_fn = "witness_datetime_plus_in_two_digit_case_plus_one" },
   { test_fn = "witness_datetime_plus_in_two_digit_case_plus_nine" },
 ]
+
+[[tasks]]
+mutations = ["datetime_negative_zero_offset_7e55cda_1"]
+
+[tasks.source]
+repo = "https://github.com/tokio-rs/prost"
+commits = ["7e55cdaa8123d21987d6ef972b8e4052076ef348"]
+commit_subjects = ["fix(prost-types): Allow unknown local time offset (#1109)"]
+prs = [1109]
+summary = "RFC 3339 reserves the offset `-00:00` to mean \"unknown local offset\"; chrono accepts it. The buggy `parse_offset` had an `ensure!(is_positive || hour > 0 || minute > 0)` guard that rejected `-00:00` as malformed. The fix removes that guard so prost matches chrono's behavior."
+
+[tasks.injection]
+kind = "patch"
+files = ["prost-types/src/datetime.rs"]
+locations = [{ file = "prost-types/src/datetime.rs", line = 313, symbol = "parse_offset" }]
+patch = "patches/datetime_negative_zero_offset_7e55cda_1.patch"
+
+[tasks.bug]
+short_name = "datetime_negative_zero_offset"
+invariant = "RFC 3339 timestamps with the offset `-00:00` (unknown-local-time marker), `-0000`, or any other zero-magnitude offset must parse successfully. The parser must accept `2024-01-15T00:00:00-00:00` and equivalents."
+how_triggered = "The buggy guard `ensure!(is_positive || hour > 0 || minute > 0)` rejects offsets with `is_positive == false` AND `hour == 0` AND `minute == 0`, which is exactly the `-00:00` form. The property feeds the parser timestamps suffixed with `-00:00`, `-0000`, `-00`, or `+00:00` and asserts each parses to a `Timestamp`."
+
+[[tasks.tasks]]
+property = "DatetimeNegativeZeroOffset"
+witnesses = [
+  { test_fn = "witness_datetime_negative_zero_offset_case_minus_colon" },
+  { test_fn = "witness_datetime_negative_zero_offset_case_minus_no_colon" },
+  { test_fn = "witness_datetime_negative_zero_offset_case_minus_short" },
+]
+
+[[tasks]]
+mutations = ["datetime_long_second_fraction_1076101_1"]
+
+[tasks.source]
+repo = "https://github.com/tokio-rs/prost"
+commits = ["10761018682438db5202d50231cda1721eb01710"]
+commit_subjects = ["fix(prost-types): Parse timestamp with long second fraction (#1106)"]
+prs = [1106]
+summary = "`parse_nanos` enforced `digits.len() <= 9`, returning `ParseFailure` for any timestamp with more than nanosecond precision. chrono accepts arbitrary fractional precision and silently truncates. The fix matches chrono's behavior by truncating the fractional digits to 9 instead of rejecting."
+
+[tasks.injection]
+kind = "patch"
+files = ["prost-types/src/datetime.rs"]
+locations = [{ file = "prost-types/src/datetime.rs", line = 264, symbol = "parse_nanos" }]
+patch = "patches/datetime_long_second_fraction_1076101_1.patch"
+
+[tasks.bug]
+short_name = "datetime_long_second_fraction"
+invariant = "Timestamps with arbitrarily-long fractional second precision (e.g. `.1234567890123` with 13 digits) must parse successfully. The first 9 fractional digits become the `nanos` value; trailing digits are truncated. The parser does not return `ParseFailure` for high-precision fractions."
+how_triggered = "The buggy code reads `let (digits, s) = parse_digits(s); ensure!(digits.len() <= 9);` — any fraction with more than 9 digits short-circuits via the `ensure!` macro and returns `None`, surfacing as `TimestampError::ParseFailure`. The property generates fractional-second strings of the form `123456789` followed by 1..31 trailing zeros and asserts each parses, with `nanos == 123_456_789` regardless of trailing zeros."
+
+[[tasks.tasks]]
+property = "DatetimeLongSecondFraction"
+witnesses = [
+  { test_fn = "witness_datetime_long_second_fraction_case_ten_digits" },
+  { test_fn = "witness_datetime_long_second_fraction_case_twenty_digits" },
+]

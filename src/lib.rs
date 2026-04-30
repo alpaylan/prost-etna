@@ -189,6 +189,71 @@ pub fn property_datetime_plus_in_two_digit(d: u8) -> PropertyResult {
 }
 
 // ---------------------------------------------------------------------------
+// Property: DatetimeNegativeZeroOffset  (commit 7e55cdaa, prost-types/src/datetime.rs)
+// ---------------------------------------------------------------------------
+//
+// RFC 3339 reserves the offset `-00:00` to mean "unknown local offset".
+// `chrono` accepts it; protobuf timestamp parsing must too. The buggy
+// `parse_offset` had an `ensure!(is_positive || hour > 0 || minute > 0)`
+// guard that rejected `-00:00` outright. The fix removes that guard.
+pub fn property_datetime_negative_zero_offset(suffix: u8) -> PropertyResult {
+    // The bug surface is `-00:00`. `suffix` lets the property exercise
+    // multiple equivalent expressions of the same offset (with/without
+    // colon, lower/upper case Z fallback). Encode `suffix % 4` as the
+    // variant. The property asserts that any of these forms parse
+    // successfully.
+    let suffix_str = match suffix % 4 {
+        0 => "-00:00",
+        1 => "-0000",
+        2 => "-00",
+        _ => "+00:00",
+    };
+    let s = format!("2024-01-15T00:00:00{suffix_str}");
+    let r = s.parse::<Timestamp>();
+    match r {
+        Ok(_) => PropertyResult::Pass,
+        Err(_) => PropertyResult::Fail(format!("'{s}' should parse but did not")),
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Property: DatetimeLongSecondFraction  (commit 10761018, prost-types/src/datetime.rs)
+// ---------------------------------------------------------------------------
+//
+// RFC 3339 / chrono accept timestamps with arbitrary-precision fractional
+// seconds (`.123456789012345`). The buggy `parse_nanos` enforced
+// `digits.len() <= 9`, returning `ParseFailure` for any input with > 9
+// fractional digits. The fix truncates excess digits to 9.
+pub fn property_datetime_long_second_fraction(extra_digits: u8) -> PropertyResult {
+    // Append `extra_digits` more digits past the 9-digit nanosecond limit.
+    // For 0 extra digits, the timestamp is borderline. For 1+, it exercises
+    // the truncation path. The first 9 digits set nanos = 123456789; any
+    // trailing digits should be silently truncated.
+    let extra: u8 = extra_digits % 32; // bound to [0, 31] excess digits
+    let mut frac = String::from("123456789");
+    for _ in 0..extra {
+        frac.push('0');
+    }
+    let s = format!("2024-01-15T00:00:00.{frac}Z");
+    let r = s.parse::<Timestamp>();
+    match r {
+        Ok(t) => {
+            // The expected nanos value is 123456789 (truncation of 9 leading
+            // digits, regardless of trailing zeros).
+            if t.nanos == 123_456_789 {
+                PropertyResult::Pass
+            } else {
+                PropertyResult::Fail(format!(
+                    "'{s}' parsed but nanos = {} (expected 123456789)",
+                    t.nanos
+                ))
+            }
+        }
+        Err(e) => PropertyResult::Fail(format!("'{s}' should parse but failed: {:?}", e)),
+    }
+}
+
+// ---------------------------------------------------------------------------
 // Witness tests — concrete deterministic checks for each variant.
 // They pass on base HEAD; under the variant's mutation they must fail.
 // ---------------------------------------------------------------------------
@@ -307,6 +372,50 @@ mod tests {
         assert_pass(
             property_datetime_plus_in_two_digit(b'9'),
             "leading '+' in two-digit month must be rejected",
+        );
+    }
+
+    // ---- datetime_negative_zero_offset_7e55cda_1 ----
+
+    #[test]
+    fn witness_datetime_negative_zero_offset_case_minus_colon() {
+        assert_pass(
+            property_datetime_negative_zero_offset(0),
+            "'-00:00' must parse (RFC 3339 unknown local offset)",
+        );
+    }
+
+    #[test]
+    fn witness_datetime_negative_zero_offset_case_minus_no_colon() {
+        assert_pass(
+            property_datetime_negative_zero_offset(1),
+            "'-0000' must parse (RFC 3339 unknown local offset)",
+        );
+    }
+
+    #[test]
+    fn witness_datetime_negative_zero_offset_case_minus_short() {
+        assert_pass(
+            property_datetime_negative_zero_offset(2),
+            "'-00' must parse",
+        );
+    }
+
+    // ---- datetime_long_second_fraction_1076101_1 ----
+
+    #[test]
+    fn witness_datetime_long_second_fraction_case_ten_digits() {
+        assert_pass(
+            property_datetime_long_second_fraction(1),
+            "10-digit second fraction must parse (truncate to 9)",
+        );
+    }
+
+    #[test]
+    fn witness_datetime_long_second_fraction_case_twenty_digits() {
+        assert_pass(
+            property_datetime_long_second_fraction(11),
+            "20-digit second fraction must parse (truncate to 9)",
         );
     }
 }
