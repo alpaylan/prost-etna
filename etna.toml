@@ -1,6 +1,7 @@
 name = "prost"
 description = "prost — a Protocol Buffers implementation for Rust. ETNA workload mining bug fixes from prost / prost-types runtime."
 language = "rust"
+strategies = ["proptest", "quickcheck", "crabcheck", "hegel"]
 crate = "prost"
 base_commit = "822b19b95588b194ed5c9f0e43dd95e5f256b984"
 
