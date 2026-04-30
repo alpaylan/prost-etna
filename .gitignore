@@ -2,3 +2,7 @@ target
 Cargo.lock
 
 .DS_Store
+
+# ETNA workload runtime artefacts
+.hegel/
+etna.log

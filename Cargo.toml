@@ -35,3 +35,35 @@ edition = "2021"
 
 [profile.bench]
 debug = true
+
+# ----------------------------------------------------------------------------
+# ETNA workload runner package (root of the workload). The prost repository
+# itself is a Cargo workspace with several sub-crates (prost, prost-types,
+# prost-build, prost-derive, ...). This root package exists only to host
+# `src/bin/etna.rs` and the framework-neutral `property_*` definitions /
+# witness tests for the ETNA workload. It depends on the `prost` and
+# `prost-types` member crates via path.
+# ----------------------------------------------------------------------------
+
+[package]
+name = "prost-etna-glue"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[lib]
+name = "prost_etna_glue"
+path = "src/lib.rs"
+
+[[bin]]
+name = "etna"
+path = "src/bin/etna.rs"
+
+[dependencies]
+prost = { path = "prost" }
+prost-types = { path = "prost-types" }
+bytes = "1"
+proptest = "1"
+quickcheck = { path = "/Users/akeles/Programming/projects/PbtBenchmark/quickcheck-rs", features = ["etna"] }
+crabcheck = { path = "/Users/akeles/Programming/projects/PbtBenchmark/crabcheck" }
+hegeltest = "0.3.7"

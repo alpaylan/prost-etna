@@ -1,0 +1,44 @@
+{"ts": "2026-04-30T10:14:59Z", "stage": "discover", "event": "start"}
+{"ts": "2026-04-30T10:19:43Z", "stage": "discover", "event": "candidate", "hash": "87cea1d4", "subject": "Protect encoding::decode_varint from overflow (#527)", "files": 1, "hunks": 1}
+{"ts": "2026-04-30T10:19:43Z", "stage": "discover", "event": "candidate", "hash": "c00da0bc", "subject": "Fix issue with negative nanos in Duration::try_from(), and add tests (#803)", "files": 1, "hunks": 1}
+{"ts": "2026-04-30T10:19:43Z", "stage": "discover", "event": "candidate", "hash": "d16bed88", "subject": "fix(prost-types): Format negative fractional duration (#1110)", "files": 1, "hunks": 1}
+{"ts": "2026-04-30T10:19:43Z", "stage": "discover", "event": "candidate", "hash": "6c2c75a0", "subject": "Permit overflow with wrapping. (#686)", "files": 1, "hunks": 1}
+{"ts": "2026-04-30T10:19:43Z", "stage": "discover", "event": "candidate", "hash": "366c6fb9", "subject": "fix(prost-types): + is not a numeric digit (#1104)", "files": 1, "hunks": 1}
+{"ts": "2026-04-30T10:19:43Z", "stage": "discover", "event": "candidate", "hash": "6481c61f", "subject": "fix(prost-types): Fix date-time parsing (#1096)", "files": 1, "hunks": 1}
+{"ts": "2026-04-30T10:19:43Z", "stage": "discover", "event": "candidate", "hash": "10761018", "subject": "fix(prost-types): Parse timestamp with long second fraction (#1106)", "files": 1, "hunks": 1}
+{"ts": "2026-04-30T10:19:43Z", "stage": "discover", "event": "candidate", "hash": "7e55cdaa", "subject": "fix(prost-types): Allow unknown local time offset (#1109)", "files": 1, "hunks": 1}
+{"ts": "2026-04-30T10:19:43Z", "stage": "discover", "event": "candidate", "hash": "e5cc9511", "subject": "fix(prost-types): Converting DateTime to Timestamp is fallible (#1095)", "files": 1, "hunks": 1}
+{"ts": "2026-04-30T10:19:43Z", "stage": "discover", "event": "candidate", "hash": "59f2a731", "subject": "Fix #438: Check for overflow in Duration and Timestamp processing (#439)", "files": 1, "hunks": 1}
+{"ts": "2026-04-30T10:19:43Z", "stage": "discover", "event": "candidate", "hash": "4ad5e345", "subject": "fix Timestamp <-> SystemTime conversions (#297)", "files": 1, "hunks": 1}
+{"ts": "2026-04-30T10:19:43Z", "stage": "discover", "event": "candidate", "hash": "5a25f274", "subject": "Fix UTF-8 unsoundness in string::merge (#194)", "files": 1, "hunks": 1}
+{"ts": "2026-04-30T10:19:43Z", "stage": "discover", "event": "done", "commits_scanned": 823, "fix_commits": 12}
+{"ts": "2026-04-30T10:24:34Z", "stage": "runner", "event": "start"}
+{"ts": "2026-04-30T10:24:34Z", "stage": "runner", "event": "compiled"}
+{"ts": "2026-04-30T10:24:34Z", "stage": "runner", "event": "framework_passing", "framework": "etna", "property": "All"}
+{"ts": "2026-04-30T10:24:34Z", "stage": "runner", "event": "framework_passing", "framework": "proptest", "property": "All"}
+{"ts": "2026-04-30T10:24:34Z", "stage": "runner", "event": "framework_passing", "framework": "quickcheck", "property": "All"}
+{"ts": "2026-04-30T10:24:34Z", "stage": "runner", "event": "framework_passing", "framework": "crabcheck", "property": "All"}
+{"ts": "2026-04-30T10:24:34Z", "stage": "runner", "event": "framework_passing", "framework": "hegel", "property": "All"}
+{"ts": "2026-04-30T10:24:34Z", "stage": "runner", "event": "done"}
+{"ts": "2026-04-30T10:26:27Z", "stage": "atomize", "event": "start", "total_candidates": 3}
+{"ts": "2026-04-30T10:26:27Z", "stage": "atomize", "event": "variant_start", "name": "negative_nanos_duration_try_from_c00da0b_1", "hash": "c00da0bc", "i": 1, "of": 3}
+{"ts": "2026-04-30T10:26:27Z", "stage": "atomize", "event": "variant_detected", "name": "negative_nanos_duration_try_from_c00da0b_1", "i": 1, "of": 3, "injection": "patch"}
+{"ts": "2026-04-30T10:26:27Z", "stage": "atomize", "event": "variant_committed", "name": "negative_nanos_duration_try_from_c00da0b_1", "i": 1, "of": 3, "injection": "patch"}
+{"ts": "2026-04-30T10:26:27Z", "stage": "atomize", "event": "variant_start", "name": "format_negative_fractional_duration_d16bed8_1", "hash": "d16bed88", "i": 2, "of": 3}
+{"ts": "2026-04-30T10:26:27Z", "stage": "atomize", "event": "variant_detected", "name": "format_negative_fractional_duration_d16bed8_1", "i": 2, "of": 3, "injection": "patch"}
+{"ts": "2026-04-30T10:26:27Z", "stage": "atomize", "event": "variant_committed", "name": "format_negative_fractional_duration_d16bed8_1", "i": 2, "of": 3, "injection": "patch"}
+{"ts": "2026-04-30T10:26:27Z", "stage": "atomize", "event": "variant_start", "name": "varint_overflow_87cea1d_1", "hash": "87cea1d4", "i": 3, "of": 3}
+{"ts": "2026-04-30T10:26:27Z", "stage": "atomize", "event": "variant_detected", "name": "varint_overflow_87cea1d_1", "i": 3, "of": 3, "injection": "patch"}
+{"ts": "2026-04-30T10:26:27Z", "stage": "atomize", "event": "variant_committed", "name": "varint_overflow_87cea1d_1", "i": 3, "of": 3, "injection": "patch"}
+{"ts": "2026-04-30T10:26:27Z", "stage": "atomize", "event": "done", "committed": 3, "skipped": 0}
+{"ts": "2026-04-30T10:26:40Z", "stage": "document", "event": "start"}
+{"ts": "2026-04-30T10:26:40Z", "stage": "document", "event": "bugs_written", "variants": 3}
+{"ts": "2026-04-30T10:26:40Z", "stage": "document", "event": "tasks_written", "tasks": 3}
+{"ts": "2026-04-30T10:26:40Z", "stage": "document", "event": "done"}
+{"ts": "2026-04-30T10:26:40Z", "stage": "validate", "event": "start"}
+{"ts": "2026-04-30T10:26:40Z", "stage": "validate", "event": "check_passed", "check": "A. etna workload check"}
+{"ts": "2026-04-30T10:35:33Z", "stage": "validate", "event": "check_passed", "check": "B1. base builds and tests"}
+{"ts": "2026-04-30T10:35:33Z", "stage": "validate", "event": "check_passed", "check": "B2. per-variant detection"}
+{"ts": "2026-04-30T10:35:33Z", "stage": "validate", "event": "check_passed", "check": "B3. etna binary end-to-end"}
+{"ts": "2026-04-30T10:35:33Z", "stage": "validate", "event": "check_passed", "check": "B4. adapter-body reality check"}
+{"ts": "2026-04-30T10:35:33Z", "stage": "validate", "event": "all_checks_passed"}
